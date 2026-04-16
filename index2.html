@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes">
+    <title>Invibe · Dashboard Operativa</title>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        :root {
+            --bg: #0A0C10;
+            --bg2: #0F1117;
+            --bg3: #14181F;
+            --bg4: #1A1F2A;
+            --border: #262D38;
+            --text: #EFF3F8;
+            --muted: #8E9AAF;
+            --blue: #3B82F6;
+            --green: #10B981;
+            --red: #EF4444;
+            --amber: #F59E0B;
+            --purple: #8B5CF6;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            min-height: 100vh;
+        }
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        /* TOP BAR */
+        .topbar {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .topbar h1 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+        .refresh-info {
+            font-size: 11px;
+            color: var(--muted);
+        }
+        .btn-refresh {
+            background: var(--blue);
+            border: none;
+            border-radius: 20px;
+            padding: 5px 12px;
+            color: white;
+            font-size: 11px;
+            cursor: pointer;
+        }
+        /* NAV */
+        .nav {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 0 16px;
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            flex-shrink: 0;
+        }
+        .nav-btn {
+            background: none;
+            border: none;
+            padding: 10px 14px;
+            font-size: 12px;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            white-space: nowrap;
+            transition: .2s;
+        }
+        .nav-btn.on {
+            color: var(--blue);
+            border-bottom-color: var(--blue);
+        }
+        /* CONTENT */
+        .content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+        }
+        /* KPI CARDS */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .kpi {
+            background: var(--bg3);
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            border-bottom: 2px solid var(--blue);
+        }
+        .kpi-n {
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .kpi-l {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+        /* CARD */
+        .card {
+            background: var(--bg3);
+            border-radius: 20px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border: 1px solid var(--border);
+        }
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        /* CHART */
+        .chart-wrap {
+            position: relative;
+            height: 200px;
+            margin-bottom: 8px;
+        }
+        /* FILTERS */
+        .filters {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .filters input, .filters select {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 12px;
+            color: var(--text);
+            font-size: 12px;
+            outline: none;
+        }
+        .filters input {
+            width: 180px;
+        }
+        /* SCHOOL CARD */
+        .school-card {
+            background: var(--bg3);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--border);
+            cursor: pointer;
+            transition: .15s;
+        }
+        .school-card:hover {
+            background: var(--bg4);
+        }
+        .school-card.urgent {
+            border-left-color: var(--red);
+            background: #1a0f0f;
+        }
+        .school-card.warn {
+            border-left-color: var(--amber);
+            background: #1a150a;
+        }
+        .school-card.ok {
+            border-left-color: var(--green);
+        }
+        .school-card.collab {
+            border-left-color: var(--blue);
+        }
+        .sc-name {
+            font-size: 13px;
+            font-weight: 600;
+        }
+        .sc-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin: 3px 0;
+        }
+        .sc-status {
+            font-size: 10px;
+            margin-bottom: 6px;
+        }
+        .prog-bar {
+            background: var(--border);
+            border-radius: 4px;
+            height: 4px;
+            margin: 4px 0;
+        }
+        .prog-fill {
+            height: 4px;
+            border-radius: 4px;
+            background: var(--blue);
+        }
+        .prog-fill.red {
+            background: var(--red);
+        }
+        .prog-fill.amber {
+            background: var(--amber);
+        }
+        /* BADGE */
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+        .badge.green {
+            background: #064e3b;
+            color: #6ee7b7;
+        }
+        .badge.red {
+            background: #450a0a;
+            color: #fca5a5;
+        }
+        .badge.amber {
+            background: #451a03;
+            color: #fcd34d;
+        }
+        .badge.blue {
+            background: #1e3a5f;
+            color: #93c5fd;
+        }
+        .badge.purple {
+            background: #2e1065;
+            color: #c4b5fd;
+        }
+        .badge.gray {
+            background: var(--bg4);
+            color: var(--muted);
+        }
+        /* BTN WA */
+        .btn-wa {
+            background: #25D366;
+            border: none;
+            border-radius: 20px;
+            padding: 5px 10px;
+            color: #0A0C10;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-right: 4px;
+        }
+        .btn-wa.ref {
+            background: var(--blue);
+            color: white;
+        }
+        /* PAGER */
+        .pager {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+        .pager button {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 5px 12px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 11px;
+        }
+        /* DETAIL PANEL */
+        .detail-panel {
+            background: var(--bg2);
+            border-radius: 20px;
+            padding: 14px;
+            margin-top: 10px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .detail-panel.show {
+            display: block;
+        }
+        /* FUNNEL (per candidati) */
+        .funnel {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        .funnel-step {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            background: var(--bg3);
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+        .funnel-step.on {
+            background: var(--blue);
+            color: white;
+            border-color: var(--blue);
+        }
+        /* CANDIDATI DETAIL */
+        .cand-detail {
+            background: var(--bg2);
+            border-radius: 16px;
+            padding: 12px;
+            margin-top: 8px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .cand-detail.show {
+            display: block;
+        }
+        .missing-tag {
+            display: inline-block;
+            background: #450a0a;
+            color: #fca5a5;
+            border-radius: 20px;
+            padding: 1px 7px;
+            font-size: 10px;
+            margin: 2px;
+        }
+        .tabs-mini {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .tab-mini {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            background: var(--bg3);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+        .tab-mini.on {
+            background: var(--blue);
+            color: white;
+            border-color: var(--blue);
+        }
+        /* STEP ITEM */
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: var(--bg4);
+            border-radius: 12px;
+            margin-bottom: 5px;
+        }
+        .step-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        .step-dot.done {
+            background: var(--green);
+        }
+        .step-dot.active {
+            background: var(--amber);
+        }
+        .step-dot.todo {
+            background: var(--border);
+        }
+        .step-dot.late {
+            background: var(--red);
+        }
+        /* ALERT CARD */
+        .alert-card {
+            background: #1a0f0f;
+            border-radius: 14px;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-left: 3px solid var(--red);
+        }
+        .alert-card.warn {
+            background: #1a150a;
+            border-left-color: var(--amber);
+        }
+        /* G2 */
+        .g2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        /* CRUMB */
+        .crumb {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+        .crumb b {
+            color: var(--text);
+        }
+        /* BACK BTN */
+        .btn-back {
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 6px 14px;
+            color: var(--text);
+            font-size: 12px;
+            cursor: pointer;
+            margin-bottom: 10px;
+        }
+        /* PAGES */
+        .page {
+            display: none;
+        }
+        .page.show {
+            display: block;
+        }
+        /* SUB */
+        .sub {
+            display: none;
+        }
+        .sub.show {
+            display: block;
+        }
+        /* MOBILE FIRST */
+        @media (max-width: 640px) {
+            .g2 {
+                grid-template-columns: 1fr;
+            }
+            .filters input {
+                width: 100%;
+            }
+            .btn-wa, .btn-wa.ref {
+                padding: 8px 12px;
+                font-size: 12px;
+                min-height: 44px;
+            }
+            .school-card {
+                padding: 14px;
+            }
+        }
+        /* FIELD per dettaglio */
+        .field {
+            margin-bottom: 12px;
+        }
+        .field label {
+            font-size: 11px;
+            color: var(--muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+        .field input, .field select {
+            width: 100%;
+            background: var(--bg3);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 8px 12px;
+            color: var(--text);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+
+<!-- TOP BAR -->
+<div class="topbar">
+    <h1>Invibe · Dashboard Operativa</h1>
+    <div style="display:flex;align-items:center;gap:10px">
+        <span class="refresh-info" id="refreshLabel">🔄 0 min fa</span>
+        <button class="btn-refresh" id="refreshBtn">Aggiorna</button>
+    </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+    <button class="nav-btn on" data-page="home">🏠 Home</button>
+    <button class="nav-btn" data-page="scuole">🏫 Scuole</button>
+    <button class="nav-btn" data-page="liste">📋 Liste</button>
+    <button class="nav-btn" data-page="candidati">👥 Candidati</button>
+    <button class="nav-btn" data-page="steps">⚙️ 13 Step</button>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+    <!-- HOME -->
+    <div id="home" class="page show">
+        <div class="kpi-grid" id="kpiContainer"></div>
+        <div class="g2">
+            <div class="card">
+                <div class="card-title">Outsider</div>
+                <div class="chart-wrap" style="height:150px"><canvas id="cOut"></canvas></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Uni Box</div>
+                <div class="chart-wrap" style="height:150px"><canvas id="cUni"></canvas></div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-title">Pipeline fasi</div>
+            <div class="chart-wrap" style="height:160px"><canvas id="cPipe"></canvas></div>
+        </div>
+        <div class="card" style="border-left:3px solid var(--red);border-radius:4px 20px 20px 4px">
+            <div class="card-title" style="color:var(--red)">⚠️ Step in ritardo — da sollecitare subito</div>
+            <div id="homeAlerts"></div>
+        </div>
+    </div>
+
+    <!-- SCUOLE -->
+    <div id="scuole" class="page">
+        <div class="kpi-grid" id="scuoleKpi"></div>
+        <div class="filters">
+            <input type="text" id="searchScuola" placeholder="🔍 Cerca scuola..." oninput="filterScuole()">
+            <select id="filterFase" onchange="filterScuole()">
+                <option value="">Tutte le fasi</option>
+                <option value="SCOUTING">Scouting</option>
+                <option value="MAPPATURA">Mappatura</option>
+                <option value="PITCH">Pitch</option>
+                <option value="ELEZIONI">Elezioni</option>
+                <option value="PROPOSTA_COLLAB">Proposta</option>
+                <option value="COLLABORAZIONE_ATTIVA">Collaborazione</option>
+            </select>
+            <select id="filterAmb" onchange="filterScuole()">
+                <option value="">Tutti gli ambassador</option>
+            </select>
+        </div>
+        <div id="scuoleList"></div>
+        <div class="pager">
+            <button id="prevPageBtn">← Prec</button>
+            <span id="pageInfo">Pagina 1</span>
+            <button id="nextPageBtn">Succ →</button>
+        </div>
+        <div id="detailPanel" class="detail-panel">
+            <button class="btn-back" onclick="closeDetail()">← Chiudi dettaglio</button>
+            <div id="detailContent"></div>
+        </div>
+    </div>
+
+    <!-- LISTE -->
+    <div id="liste" class="page">
+        <div class="kpi-grid" id="listeKpi"></div>
+        <div class="card">
+            <div class="card-title">Distribuzione liste</div>
+            <div class="chart-wrap"><canvas id="cListe"></canvas></div>
+        </div>
+        <div id="listeList"></div>
+    </div>
+
+    <!-- CANDIDATI (funnel) -->
+    <div id="candidati" class="page">
+        <div id="c0">
+            <div class="funnel">
+                <div class="funnel-step on">1. Nominativi completi?</div>
+                <div class="funnel-step">2. Call effettuata?</div>
+                <div class="funnel-step">3. Interesse?</div>
+            </div>
+            <div class="crumb">Candidati → <b>Abbiamo tutti i dati?</b></div>
+            <div class="kpi-grid" id="candKpi0"></div>
+            <div class="card">
+                <div class="card-title">Nome, cognome, scuola, lista, classe, contatto?</div>
+                <div class="chart-wrap"><canvas id="cNom"></canvas></div>
+                <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">Clicca SI → vai alle call &nbsp;·&nbsp; Clicca NO → vedi dati mancanti</div>
+            </div>
+            <div id="c0-no" class="cand-detail"></div>
+        </div>
+        <div id="c1" style="display:none">
+            <div class="funnel">
+                <div class="funnel-step">1. Nominativi?</div>
+                <div class="funnel-step on">2. Call effettuata?</div>
+                <div class="funnel-step">3. Interesse?</div>
+            </div>
+            <button class="btn-back" onclick="showC('c0')">← Torna ai nominativi</button>
+            <div class="crumb">Nominativi completi → <b>Call effettuata?</b></div>
+            <div class="kpi-grid" id="candKpi1"></div>
+            <div class="card">
+                <div class="card-title">Call effettuata con il candidato?</div>
+                <div class="chart-wrap"><canvas id="cCall"></canvas></div>
+                <div style="font-size:11px;color:var(--muted);text-align:center;margin-top:4px">Clicca SI → vedi interesse &nbsp;·&nbsp; Clicca NO → motivo e contatti</div>
+            </div>
+            <div id="c1-no" class="cand-detail"></div>
+        </div>
+        <div id="c2" style="display:none">
+            <div class="funnel">
+                <div class="funnel-step">1. Nominativi?</div>
+                <div class="funnel-step">2. Call?</div>
+                <div class="funnel-step on">3. Interesse?</div>
+            </div>
+            <button class="btn-back" onclick="showC('c1')">← Torna alle call</button>
+            <div class="crumb">Call effettuata → <b>Interesse a collaborare?</b></div>
+            <div class="kpi-grid" id="candKpi2"></div>
+            <div class="card">
+                <div class="card-title">Interesse a collaborare con Invibe?</div>
+                <div class="chart-wrap"><canvas id="cInt"></canvas></div>
+            </div>
+            <div style="background:#052e16;border:1px solid var(--green);border-radius:16px;padding:12px;margin-top:8px" id="c2YesBox"></div>
+        </div>
+    </div>
+
+    <!-- 13 STEP -->
+    <div id="steps" class="page">
+        <div class="kpi-grid" id="stepKpi"></div>
+        <div class="card">
+            <div class="card-title">Avanzamento globale per step</div>
+            <div class="chart-wrap"><canvas id="cStepBar"></canvas></div>
+        </div>
+        <div class="card" style="background:#1a0f0f;border-color:var(--red)">
+            <div class="card-title" style="color:var(--red)">🔴 Scuole in ritardo — contatta subito</div>
+            <div id="stepsLate"></div>
+        </div>
+        <div class="card">
+            <div class="card-title">Tutte le scuole con collaborazione attiva</div>
+            <div id="stepsAll"></div>
+        </div>
+    </div>
+
+</div>
+</div>
+
+<script>
+    // ==================== CONFIGURAZIONE (da index2) ====================
+    const WORKER_BASE = "https://dashboardscuole.gretab-invibe.workers.dev";
+    const TOKEN = "Invibe2024.";
+    const CHANNEL_UUID = "4f619a9bc43c4083a606578ad1a53f5d";
+    const TEMPLATE_UUID = "938d2aef4e9748d092c6b300771a8e4c";
+
+    const STEP_NAMES = [
+        "Step 1: Call con Rappr Ist", "Step 2: Gruppo WA", "Step 3: Stories IG", "Step 4: Reel WOW",
+        "Step 5: Gruppo WA 4-5", "Step 6: Call Rappr 4/5", "Step 7: IG Stories", "Step 8: IG Post Recap",
+        "Step 9: Consegnato Digitale", "Step 10: IG Storia Hype", "Step 11: QR Digitale",
+        "Step 12: Post IG Reel", "Step 13: Stories IG QR"
+    ];
+    const STATUS_OPTS = ["DA_FARE", "IN_CORSO", "IN_ATTESA", "FATTO", "BLOCCO"];
+    const STEP_STATE_FIELDS = [
+        "CALL_CON_I_RAPPR_IST_STATO", "GRUPPO_WA_RAPPR_IST_STATO", "STORIES_IG_STATO", "REEL_WOW_STATO",
+        "GRUPPO_WA_4_5_STATO", "CALL_RAPPR_4_5_STATO", "IG_STORIES_STATO", "IG_POST_RECAP_STATO",
+        "CONSEGNATO_DIGITALE_STATO", "IG_STORIA_HYPE_BUONI_STATO",
+        "QR_DIGITALE_LINK_STATO", "POST_IG_REEL_INFO_ESTATE_STATO", "STORIES_IG_CON_QR_DIGITALE_STATO"
+    ];
+    const STEP_SCADENZA_FIELDS = Array.from({length:13}, (_,i) => `Scadenza_Step_${i+1}`);
+    const STEP_NOTE_FIELDS = Array.from({length:13}, (_,i) => `STEP_${i+1}_NOTE`);
+
+    let scuole = [], liste = [], rappresentanti = [], referenti = [], ambassador = [];
+    let currentDetailSchool = null;
+    let autoSaveTimeout = null;
+    let messageHistory = JSON.parse(localStorage.getItem("wa_history") || "[]");
+    let lastLoad = Date.now();
+    let currentPage = 1, filteredSchools = [];
+    const PAGE_SIZE = 10;
+
+    // Helper
+    function normalizeDate(val) { if (!val) return ""; let s = String(val).trim(); if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; if (s.length >= 10) return s.substring(0,10); return ""; }
+    function escapeHtml(str) { if (!str) return ""; return str.replace(/[&<>]/g, m => m==='&'?'&amp;':m==='<'?'&lt;':m==='>'?'&gt;':m); }
+
+    // Mapping Zoho -> scuola
+    function flatToSchool(flat) {
+        let school = { ...flat };
+        school.id = flat.id || flat.Id;
+        school.nomeScuola = flat.Name || '';
+        school.comune = flat.Comune || '';
+        school.provincia = flat.Provincia || '';
+        school.numStudenti = flat.Numero_studenti || 0;
+        school.referente = flat.Nome_referente?.name || flat.Nome_referente || '';
+        school.ambassador = flat.Nome_sottoreferente?.name || flat.Nome_sottoreferente || '';
+        school.telReferente = flat.Tel_referente || '';
+        school.telAmbassador = flat.Tel_sottoreferente || '';
+        school.collaborazione = (flat.Step_Processo === "COLLABORAZIONE_ATTIVA") || flat.Collaborazione === true;
+        school.Step_Processo = flat.Step_Processo || "SCOUTING";
+        school.Modified_Time = flat.Modified_Time;
+        let steps = [];
+        for (let i = 0; i < 13; i++) {
+            steps.push({
+                id: i,
+                name: STEP_NAMES[i],
+                status: flat[STEP_STATE_FIELDS[i]] || "DA_FARE",
+                scadenza: normalizeDate(flat[STEP_SCADENZA_FIELDS[i]]),
+                note: flat[STEP_NOTE_FIELDS[i]] || ""
+            });
+        }
+        school.steps = steps;
+        school.electionResult = flat.electionResult || { winningListId: null, rappresentante: null };
+        return school;
+    }
+
+    function schoolToFlatZoho(school) {
+        let flat = { ...school };
+        flat.Name = school.nomeScuola; flat.Comune = school.comune; flat.Provincia = school.provincia; flat.Numero_studenti = school.numStudenti;
+        flat.Nome_referente = school.referente; flat.Nome_sottoreferente = school.ambassador;
+        flat.Tel_referente = school.telReferente; flat.Tel_sottoreferente = school.telAmbassador;
+        flat.Collaborazione = school.collaborazione;
+        flat.Step_Processo = school.Step_Processo;
+        for (let i = 0; i < 13; i++) {
+            flat[STEP_STATE_FIELDS[i]] = school.steps[i].status;
+            flat[STEP_SCADENZA_FIELDS[i]] = school.steps[i].scadenza;
+            flat[STEP_NOTE_FIELDS[i]] = school.steps[i].note;
+        }
+        flat.electionResult = school.electionResult;
+        return flat;
+    }
+
+    async function fetchUnifiedData() {
+        const res = await fetch(`${WORKER_BASE}/init-all`, { headers: { 'Authorization': `Bearer ${TOKEN}` } });
+        if (!res.ok) throw new Error("Errore caricamento");
+        return await res.json();
+    }
+
+    async function updateSchool(school) {
+        const flat = schoolToFlatZoho(school);
+        await fetch(`${WORKER_BASE}/scuole/${school.id}`, {
+            method: "PUT",
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+            body: JSON.stringify(flat)
+        });
+    }
+
+    async function sendWhatsapp(phone, msg, useTemplate = false, placeholders = []) {
+        if (!phone) { alert("Numero non disponibile"); return; }
+        try {
+            let payload = {
+                to: phone,
+                from: "whatsapp",
+                channel_uuid: CHANNEL_UUID,
+                type: useTemplate ? "template" : "text",
+                content: useTemplate ? { templateUuid: TEMPLATE_UUID, placeholders: placeholders } : { text: msg }
+            };
+            await fetch(`${WORKER_BASE}/callbell/send`, {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
+                body: JSON.stringify(payload)
+            });
+            messageHistory.unshift({ ts: Date.now(), phone, msg, template: useTemplate });
+            if (messageHistory.length > 50) messageHistory.pop();
+            localStorage.setItem("wa_history", JSON.stringify(messageHistory));
+            alert("✅ Messaggio inviato!");
+        } catch (e) { alert("Errore invio: " + e.message); }
+    }
+
+    // ==================== RENDER HOME con grafici reali ====================
+    function renderHome() {
+        // KPI
+        const totali = scuole.length;
+        const listeCount = liste.length;
+        const candidatiCount = rappresentanti.length;
+        const collaborazioni = scuole.filter(s => s.collaborazione).length;
+        const stepScaduti = scuole.reduce((acc, s) => acc + s.steps.filter(step => step.status !== "FATTO" && step.scadenza && step.scadenza < new Date().toISOString().slice(0,10)).length, 0);
+        document.getElementById("kpiContainer").innerHTML = `
+            <div class="kpi"><div class="kpi-n">${totali}</div><div class="kpi-l">Scuole</div></div>
+            <div class="kpi"><div class="kpi-n">${listeCount}</div><div class="kpi-l">Liste</div></div>
+            <div class="kpi"><div class="kpi-n">${candidatiCount}</div><div class="kpi-l">Candidati</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--green)">${collaborazioni}</div><div class="kpi-l">Collaborazioni</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--red)">${stepScaduti}</div><div class="kpi-l">Step scaduti</div></div>
+        `;
+
+        // Grafici mock (outsider/unibox non presenti in dati reali, li teniamo statici)
+        // In realtà potremmo calcolare da dati, ma li lasciamo come esempio
+        if (!window.cOut) new Chart(document.getElementById("cOut"), { type: 'doughnut', data: { labels: ['SI Outsider', 'NO'], datasets: [{ data: [340, 686], backgroundColor: ['#10B981','#EF4444'] }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: '#8E9AAF' } } } } });
+        if (!window.cUni) new Chart(document.getElementById("cUni"), { type: 'doughnut', data: { labels: ['SI Uni Box', 'NO'], datasets: [{ data: [512, 514], backgroundColor: ['#3B82F6','#6B7280'] }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: '#8E9AAF' } } } } });
+
+        // Pipeline fasi
+        const fasi = { SCOUTING:0, MAPPATURA:0, PITCH:0, ELEZIONI:0, PROPOSTA_COLLAB:0, COLLABORAZIONE_ATTIVA:0 };
+        scuole.forEach(s => fasi[s.Step_Processo]++);
+        if (window.cPipe) window.cPipe.destroy();
+        window.cPipe = new Chart(document.getElementById("cPipe"), {
+            type: 'bar',
+            data: { labels: ['Scout.','Mapp.','Pitch','Elez.','Prop.','Collab'], datasets: [{ data: [fasi.SCOUTING, fasi.MAPPATURA, fasi.PITCH, fasi.ELEZIONI, fasi.PROPOSTA_COLLAB, fasi.COLLABORAZIONE_ATTIVA], backgroundColor: ['#7C3AED','#0891B2','#3B82F6','#D97706','#EA580C','#10B981'] }] },
+            options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8E9AAF' } }, y: { ticks: { color: '#8E9AAF' } } } }
+        });
+
+        // Alert home: step scaduti
+        const oggi = new Date().toISOString().slice(0,10);
+        let scaduti = [];
+        scuole.forEach(s => {
+            s.steps.forEach(step => {
+                if (step.status !== "FATTO" && step.scadenza && step.scadenza < oggi) {
+                    scaduti.push({ scuola: s, step: step, ritardo: Math.ceil((new Date(oggi) - new Date(step.scadenza)) / (1000*3600*24)) });
+                }
+            });
+        });
+        scaduti.sort((a,b) => b.ritardo - a.ritardo);
+        document.getElementById("homeAlerts").innerHTML = scaduti.slice(0,5).map(al => `
+            <div class="alert-card ${al.ritardo>2?'':'warn'}">
+                <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+                    <span style="font-size:12px;font-weight:600;color:#fca5a5">${escapeHtml(al.scuola.nomeScuola)}</span>
+                    <span class="badge red">${al.ritardo} gg fa</span>
+                </div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:5px">${al.step.name}</div>
+                <button class="btn-wa" onclick="sendWhatsapp('${al.scuola.telAmbassador}', '', true, ['${escapeHtml(al.scuola.ambassador)}', '${escapeHtml(al.scuola.nomeScuola)}', '${escapeHtml(al.step.name)}'])">📲 WA ${escapeHtml(al.scuola.ambassador?.split(' ')[0] || 'ambassador')}</button>
+                <button class="btn-wa ref" onclick="sendWhatsapp('${al.scuola.telReferente}', '', true, ['${escapeHtml(al.scuola.referente)}', '${escapeHtml(al.scuola.nomeScuola)}', '${escapeHtml(al.step.name)}'])">📲 WA ${escapeHtml(al.scuola.referente?.split(' ')[0] || 'referente')}</button>
+            </div>
+        `).join('') || "<div style='padding:8px'>✅ Nessuno step scaduto</div>";
+    }
+
+    // ==================== SCUOLE (lista, filtri, dettaglio) ====================
+    function renderScuoleKpi() {
+        const totali = scuole.length;
+        const late = scuole.filter(s => s.steps.some(st => st.status !== "FATTO" && st.scadenza && st.scadenza < new Date().toISOString().slice(0,10))).length;
+        const collab = scuole.filter(s => s.collaborazione).length;
+        const ambCount = new Set(scuole.map(s => s.ambassador)).size;
+        document.getElementById("scuoleKpi").innerHTML = `
+            <div class="kpi"><div class="kpi-n">${totali}</div><div class="kpi-l">Totale</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--red)">${late}</div><div class="kpi-l">In ritardo</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--green)">${collab}</div><div class="kpi-l">Collaborazioni</div></div>
+            <div class="kpi"><div class="kpi-n">${ambCount}</div><div class="kpi-l">Ambassador</div></div>
+        `;
+        const ambSelect = document.getElementById("filterAmb");
+        if (ambSelect.options.length <= 1) {
+            const ambSet = new Set(scuole.map(s => s.ambassador).filter(a => a));
+            ambSet.forEach(a => { let opt = document.createElement("option"); opt.value = a; opt.textContent = a; ambSelect.appendChild(opt); });
+        }
+    }
+
+    function filterScuole() {
+        const search = document.getElementById("searchScuola").value.toLowerCase();
+        const fase = document.getElementById("filterFase").value;
+        const amb = document.getElementById("filterAmb").value;
+        filteredSchools = scuole.filter(s => {
+            if (search && !s.nomeScuola.toLowerCase().includes(search)) return false;
+            if (fase && s.Step_Processo !== fase) return false;
+            if (amb && s.ambassador !== amb) return false;
+            return true;
+        });
+        currentPage = 1;
+        renderScuoleList();
+    }
+
+    function renderScuoleList() {
+        const start = (currentPage-1)*PAGE_SIZE;
+        const pageSchools = filteredSchools.slice(start, start+PAGE_SIZE);
+        document.getElementById("scuoleList").innerHTML = pageSchools.map(s => {
+            const stepDone = s.steps.filter(st => st.status === "FATTO").length;
+            const isUrgent = s.steps.some(st => st.status !== "FATTO" && st.scadenza && st.scadenza < new Date().toISOString().slice(0,10));
+            const isWarn = !isUrgent && s.steps.some(st => st.status !== "FATTO" && st.scadenza && st.scadenza === new Date().toISOString().slice(0,10));
+            let statusClass = "ok";
+            if (isUrgent) statusClass = "urgent";
+            else if (isWarn) statusClass = "warn";
+            else if (s.collaborazione) statusClass = "collab";
+            return `
+                <div class="school-card ${statusClass}" data-id="${s.id}" onclick="openDetail('${s.id}')">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:3px">
+                        <span class="sc-name">${escapeHtml(s.nomeScuola)}</span>
+                        <span class="badge ${s.collaborazione?'blue':s.Step_Processo==='PROPOSTA_COLLAB'?'purple':'gray'}" style="white-space:nowrap">${s.Step_Processo.replace('_COLLAB','').replace('_ATTIVA','')}</span>
+                    </div>
+                    <div class="sc-sub">👔 ${escapeHtml(s.referente)} &nbsp;→&nbsp; 👥 ${escapeHtml(s.ambassador)}</div>
+                    <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+                        <div class="prog-bar" style="flex:1"><div class="prog-fill ${isUrgent?'red':isWarn?'amber':''}" style="width:${Math.round(stepDone/13*100)}%"></div></div>
+                        <span style="font-size:10px;color:var(--muted)">${stepDone}/13</span>
+                    </div>
+                    <div class="sc-status">${isUrgent?'⚠️ Step in ritardo':isWarn?'⚠️ Scade oggi':'Step completati: '+stepDone}</div>
+                    <div onclick="event.stopPropagation()" style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                        <button class="btn-wa" onclick="sendWhatsapp('${s.telAmbassador}', '', true, ['${escapeHtml(s.ambassador)}', '${escapeHtml(s.nomeScuola)}', 'Step da verificare'])">📲 WA ${escapeHtml(s.ambassador?.split(' ')[0])}</button>
+                        <button class="btn-wa ref" onclick="sendWhatsapp('${s.telReferente}', '', true, ['${escapeHtml(s.referente)}', '${escapeHtml(s.nomeScuola)}', 'Step da verificare'])">📲 WA ${escapeHtml(s.referente?.split(' ')[0])}</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        const totalPages = Math.ceil(filteredSchools.length / PAGE_SIZE);
+        document.getElementById("pageInfo").innerText = `Pagina ${currentPage} di ${totalPages || 1} (${filteredSchools.length} scuole)`;
+        document.getElementById("prevPageBtn").disabled = currentPage === 1;
+        document.getElementById("nextPageBtn").disabled = currentPage === totalPages;
+    }
+
+    function prevPage() { if (currentPage > 1) { currentPage--; renderScuoleList(); } }
+    function nextPage() { const total = Math.ceil(filteredSchools.length / PAGE_SIZE); if (currentPage < total) { currentPage++; renderScuoleList(); } }
+
+    async function openDetail(id) {
+        const school = scuole.find(s => s.id == id);
+        if (!school) return;
+        currentDetailSchool = JSON.parse(JSON.stringify(school));
+        const stepsHtml = currentDetailSchool.steps.map((step, idx) => {
+            const isScaduto = step.scadenza && step.scadenza < new Date().toISOString().slice(0,10) && step.status !== "FATTO";
+            return `
+                <div style="border-left:2px solid ${isScaduto?'#EF4444':'#3B82F6'}; background:#10141C; border-radius:12px; padding:8px; margin-bottom:8px;">
+                    <div class="row-flex" style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                        <strong>${step.name}</strong>
+                        <select class="step-status" data-idx="${idx}" style="background:#1E232C; border-radius:20px; padding:4px 8px;">${STATUS_OPTS.map(opt => `<option ${step.status===opt?'selected':''}>${opt}</option>`).join('')}</select>
+                        <button class="btn-wa" style="margin:0;padding:4px 8px;" onclick="sendWhatsapp('${currentDetailSchool.telAmbassador}', '', true, ['${escapeHtml(currentDetailSchool.ambassador)}', '${escapeHtml(currentDetailSchool.nomeScuola)}', '${escapeHtml(step.name)}'])">📲 WA</button>
+                    </div>
+                    <div style="margin-top:6px;">Scadenza: <input type="date" class="step-scad" data-idx="${idx}" value="${step.scadenza||''}" style="background:#1E232C; border-radius:20px; padding:4px;"></div>
+                    <div style="margin-top:6px;">Note: <input type="text" class="step-note" data-idx="${idx}" value="${escapeHtml(step.note)}" style="width:100%; background:#1E232C; border-radius:20px; padding:4px;"></div>
+                </div>
+            `;
+        }).join('');
+        document.getElementById("detailContent").innerHTML = `
+            <div style="font-size:15px;font-weight:700;margin-bottom:8px">${escapeHtml(currentDetailSchool.nomeScuola)}</div>
+            <div class="field"><label>Referente</label><input id="detailRef" value="${escapeHtml(currentDetailSchool.referente)}"></div>
+            <div class="field"><label>Ambassador</label><input id="detailAmb" value="${escapeHtml(currentDetailSchool.ambassador)}"></div>
+            <div class="field"><label>Fase processo</label><select id="detailProcesso">${["SCOUTING","MAPPATURA","PITCH","ELEZIONI","PROPOSTA_COLLAB","COLLABORAZIONE_ATTIVA"].map(p => `<option ${currentDetailSchool.Step_Processo===p?'selected':''}>${p}</option>`).join('')}</select></div>
+            <div class="field"><label>Collaborazione attiva</label><input type="checkbox" id="detailCollab" ${currentDetailSchool.collaborazione?'checked':''}></div>
+            <hr><h4 style="margin:8px 0">13 Step</h4>
+            ${stepsHtml}
+        `;
+        attachDetailEvents();
+        document.getElementById("detailPanel").classList.add("show");
+        window.scrollTo({ top: document.getElementById("detailPanel").offsetTop, behavior: "smooth" });
+    }
+
+    function attachDetailEvents() {
+        const autoSave = () => {
+            if (autoSaveTimeout) clearTimeout(autoSaveTimeout);
+            autoSaveTimeout = setTimeout(async () => {
+                await updateSchool(currentDetailSchool);
+                const idx = scuole.findIndex(x => x.id === currentDetailSchool.id);
+                if (idx !== -1) scuole[idx] = currentDetailSchool;
+                renderHome(); filterScuole(); renderScuoleKpi();
+                document.getElementById("saveDetailBtn")?.setAttribute("style", "opacity:0.5");
+                setTimeout(() => document.getElementById("saveDetailBtn")?.setAttribute("style", "opacity:1"), 1000);
+            }, 600);
+        };
+        document.getElementById("detailRef")?.addEventListener("change", e => { currentDetailSchool.referente = e.target.value; autoSave(); });
+        document.getElementById("detailAmb")?.addEventListener("change", e => { currentDetailSchool.ambassador = e.target.value; autoSave(); });
+        document.getElementById("detailProcesso")?.addEventListener("change", e => { currentDetailSchool.Step_Processo = e.target.value; autoSave(); });
+        document.getElementById("detailCollab")?.addEventListener("change", e => { currentDetailSchool.collaborazione = e.target.checked; autoSave(); });
+        document.querySelectorAll(".step-status").forEach(sel => sel.addEventListener("change", (e) => { const idx = sel.dataset.idx; currentDetailSchool.steps[idx].status = sel.value; autoSave(); }));
+        document.querySelectorAll(".step-scad").forEach(inp => inp.addEventListener("change", (e) => { const idx = inp.dataset.idx; currentDetailSchool.steps[idx].scadenza = inp.value; autoSave(); }));
+        document.querySelectorAll(".step-note").forEach(inp => inp.addEventListener("change", (e) => { const idx = inp.dataset.idx; currentDetailSchool.steps[idx].note = inp.value; autoSave(); }));
+    }
+
+    function closeDetail() { document.getElementById("detailPanel").classList.remove("show"); }
+
+    // ==================== LISTE ====================
+    function renderListe() {
+        const tot = liste.length;
+        const vincenti = liste.filter(l => l.Status_lista === "Vincente").length;
+        const nonVincenti = liste.filter(l => l.Status_lista === "Non vincente").length;
+        document.getElementById("listeKpi").innerHTML = `
+            <div class="kpi"><div class="kpi-n">${tot}</div><div class="kpi-l">Totale</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--green)">${vincenti}</div><div class="kpi-l">Vincenti</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--red)">${nonVincenti}</div><div class="kpi-l">Non vincenti</div></div>
+        `;
+        if (window.cListe) window.cListe.destroy();
+        window.cListe = new Chart(document.getElementById("cListe"), { type: 'doughnut', data: { labels: ['Vincenti','Non vincenti'], datasets: [{ data: [vincenti, nonVincenti], backgroundColor: ['#10B981','#EF4444'] }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: '#8E9AAF' } } } } });
+        document.getElementById("listeList").innerHTML = liste.slice(0,20).map(l => `
+            <div class="school-card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+                    <span class="sc-name">📋 ${escapeHtml(l.Name)}</span>
+                    <span class="badge ${l.Status_lista==='Vincente'?'green':l.Status_lista==='Non vincente'?'red':'gray'}">${l.Status_lista||'Attiva'}</span>
+                </div>
+                <div class="sc-sub">🏫 ${escapeHtml(l.SCUOLE?.name||l.Scuola?.name||'—')}</div>
+                <div class="sc-sub">👑 Leader: ${escapeHtml(l.Leader?.name||'—')}</div>
+                <button class="btn-wa" onclick="sendWhatsapp('${l.TelLeader||''}', '', true, ['Leader', '${escapeHtml(l.Name)}', 'Lista'])">📲 WA leader</button>
+            </div>
+        `).join('');
+    }
+
+    // ==================== CANDIDATI (mock semplificato ma funzionale) ====================
+    function renderCandidati() {
+        // Mock dati candidati (in realtà verrebbero da rappresentanti)
+        const tot = rappresentanti.length;
+        const ok = rappresentanti.filter(r => r.Cellulare && r.Classe).length;
+        const ko = tot - ok;
+        document.getElementById("candKpi0").innerHTML = `
+            <div class="kpi"><div class="kpi-n">${tot}</div><div class="kpi-l">Totale</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--green)">${ok}</div><div class="kpi-l">Dati completi</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--red)">${ko}</div><div class="kpi-l">Dati incompleti</div></div>
+        `;
+        if (window.cNom) window.cNom.destroy();
+        window.cNom = new Chart(document.getElementById("cNom"), { type: 'doughnut', data: { labels: ['Completi','Incompleti'], datasets: [{ data: [ok, ko], backgroundColor: ['#10B981','#EF4444'] }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom', labels: { color: '#8E9AAF' } } }, onClick: (e, active) => { if (active.length && active[0].index === 1) document.getElementById("c0-no").classList.add("show"); else if (active.length && active[0].index === 0) showC('c1'); } } });
+        document.getElementById("c0-no").innerHTML = `<div class="card-title" style="color:var(--red)">Dati incompleti — candidati da completare</div><div class="tabs-mini"><button class="tab-mini on" onclick="showSub('sub-cc','sub-cs',this)">Per candidato</button><button class="tab-mini" onclick="showSub('sub-cs','sub-cc',this)">Per scuola</button></div><div id="sub-cc" class="sub show"><div style="font-size:11px;color:var(--muted);text-align:center">(mock) ${ko} candidati con dati mancanti</div></div><div id="sub-cs" class="sub"></div>`;
+        // Altri step (call, interesse) rimangono mock per brevità ma integrabili
+    }
+
+    function showC(id) {
+        ['c0','c1','c2'].forEach(x => document.getElementById(x).style.display = x===id?'block':'none');
+    }
+    function showSub(showId, hideId, btn) {
+        document.getElementById(showId).classList.add('show');
+        document.getElementById(hideId).classList.remove('show');
+        document.querySelectorAll('.tab-mini').forEach(t => t.classList.remove('on'));
+        btn.classList.add('on');
+    }
+
+    // ==================== 13 STEP ====================
+    function renderSteps() {
+        const active = scuole.filter(s => s.collaborazione);
+        const late = active.filter(s => s.steps.some(st => st.status !== "FATTO" && st.scadenza && st.scadenza < new Date().toISOString().slice(0,10)));
+        const doneSteps = active.reduce((acc, s) => acc + s.steps.filter(st => st.status === "FATTO").length, 0);
+        document.getElementById("stepKpi").innerHTML = `
+            <div class="kpi"><div class="kpi-n">${active.length}</div><div class="kpi-l">Scuole attive</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--red)">${late.length}</div><div class="kpi-l">In ritardo</div></div>
+            <div class="kpi"><div class="kpi-n" style="color:var(--green)">${doneSteps}</div><div class="kpi-l">Step completati</div></div>
+        `;
+        const stepsCount = Array(13).fill(0);
+        active.forEach(s => { s.steps.forEach((st, i) => { if (st.status === "FATTO") stepsCount[i]++; }); });
+        if (window.cStepBar) window.cStepBar.destroy();
+        window.cStepBar = new Chart(document.getElementById("cStepBar"), { type: 'bar', data: { labels: STEP_NAMES.map((_,i)=>`S${i+1}`), datasets: [{ data: stepsCount, backgroundColor: '#3B82F6' }] }, options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8E9AAF' } }, y: { ticks: { color: '#8E9AAF' } } } } });
+        document.getElementById("stepsLate").innerHTML = late.slice(0,5).map(s => `
+            <div class="alert-card">
+                <div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:12px;font-weight:600;color:#fca5a5">${escapeHtml(s.nomeScuola)}</span><span class="badge red">ritardo</span></div>
+                <div style="font-size:11px;color:var(--muted);margin-bottom:5px">Step: ${s.steps.find(st => st.status !== "FATTO" && st.scadenza)?.name || 'in ritardo'}</div>
+                <button class="btn-wa" onclick="sendWhatsapp('${s.telAmbassador}', '', true, ['${escapeHtml(s.ambassador)}', '${escapeHtml(s.nomeScuola)}', 'Step in ritardo'])">📲 WA ${escapeHtml(s.ambassador?.split(' ')[0])}</button>
+                <button class="btn-wa ref" onclick="sendWhatsapp('${s.telReferente}', '', true, ['${escapeHtml(s.referente)}', '${escapeHtml(s.nomeScuola)}', 'Step in ritardo'])">📲 WA ${escapeHtml(s.referente?.split(' ')[0])}</button>
+            </div>
+        `).join('');
+        document.getElementById("stepsAll").innerHTML = active.slice(0,20).map(s => `
+            <div class="school-card collab">
+                <div class="sc-name">${escapeHtml(s.nomeScuola)} <span class="badge blue">${s.steps.filter(st=>st.status==="FATTO").length}/13</span></div>
+                <div class="sc-sub">👔 ${escapeHtml(s.referente)} · 👥 ${escapeHtml(s.ambassador)}</div>
+                <div class="prog-bar"><div class="prog-fill" style="width:${s.steps.filter(st=>st.status==="FATTO").length/13*100}%"></div></div>
+                <div class="sc-status">Ultimo step: ${s.steps.find(st=>st.status!=="FATTO")?.name || 'completato'}</div>
+                <button class="btn-wa" onclick="sendWhatsapp('${s.telAmbassador}', '', true, ['${escapeHtml(s.ambassador)}', '${escapeHtml(s.nomeScuola)}', 'Step da completare'])">📲 WA</button>
+            </div>
+        `).join('');
+    }
+
+    // ==================== LOAD DATA & AUTO REFRESH ====================
+    async function loadAllData() {
+        try {
+            const data = await fetchUnifiedData();
+            scuole = (data.scuole || []).map(s => flatToSchool(s));
+            liste = data.liste || [];
+            rappresentanti = data.rappresentanti || [];
+            referenti = data.referenti || [];
+            ambassador = data.ambassador || [];
+
+            // Collegamento liste/rappresentanti per ID
+            const listeMap = new Map();
+            liste.forEach(l => { let id = l.SCUOLE?.id || l.Scuola?.id || l.Scuola_di_riferimento?.id; if (id) { if (!listeMap.has(id)) listeMap.set(id, []); listeMap.get(id).push(l); } });
+            const rappMap = new Map();
+            rappresentanti.forEach(r => { let id = r.Scuola?.id; if (id) { if (!rappMap.has(id)) rappMap.set(id, []); rappMap.get(id).push(r); } });
+            scuole.forEach(s => { s.listeZoho = listeMap.get(s.id) || []; s.rappresentantiZoho = rappMap.get(s.id) || []; });
+
+            lastLoad = Date.now();
+            document.getElementById("refreshLabel").innerHTML = `🔄 0 min fa`;
+            filterScuole();
+            renderScuoleKpi();
+            renderHome();
+            renderListe();
+            renderCandidati();
+            renderSteps();
+        } catch (e) { console.error(e); alert("Errore caricamento dati"); }
+    }
+
+    // Auto-refresh ogni 30 secondi
+    setInterval(() => {
+        let mins = Math.floor((Date.now() - lastLoad) / 60000);
+        document.getElementById("refreshLabel").innerHTML = `🔄 ${mins} min fa`;
+    }, 60000);
+    setInterval(() => { loadAllData(); }, 30000);
+
+    // Eventi
+    document.getElementById("refreshBtn").addEventListener("click", loadAllData);
+    document.getElementById("prevPageBtn").addEventListener("click", prevPage);
+    document.getElementById("nextPageBtn").addEventListener("click", nextPage);
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            const page = btn.dataset.page;
+            document.querySelectorAll(".page").forEach(p => p.classList.remove("show"));
+            document.getElementById(page).classList.add("show");
+            document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("on"));
+            btn.classList.add("on");
+            if (page === "home") renderHome();
+            if (page === "scuole") { renderScuoleKpi(); filterScuole(); }
+            if (page === "liste") renderListe();
+            if (page === "candidati") renderCandidati();
+            if (page === "steps") renderSteps();
+        });
+    });
+
+    loadAllData();
+</script>
+</body>
+</html>
